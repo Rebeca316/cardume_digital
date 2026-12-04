@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CardumeDigital | Pescado Fresco com Hora Marcada</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              200: '#bae6fd',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#0056b3',
+              900: '#0c4a6e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Toast de Notificação Flutuante -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-3 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Barra de Navegação Superior Fixa -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <!-- Logo clicável que volta para o Início -->
+        <button onclick="switchTab('home')" class="flex items-center gap-3 text-left group">
+          <div class="bg-gradient-to-br from-brand-700 to-brand-500 p-2.5 rounded-2xl text-white shadow-md shadow-brand-600/20 group-hover:scale-105 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M22 12c-2.5 3.5-6.5 5.5-10.5 5.5-3.2 0-6.2-1.3-8.5-3.5l-2 2V8l2 2c2.3-2.2 5.3-3.5 8.5-3.5 4 0 8 2 10.5 5.5z"/>
+              <circle cx="17.5" cy="11.5" r="1" fill="currentColor"/>
+            </svg>
+          </div>
+          <div>
+            <span class="text-xl font-extrabold tracking-tight text-brand-900 block leading-none">CardumeDigital</span>
+            <span class="text-[11px] font-medium text-slate-500">Agendamento & Alertas de Pescados</span>
+          </div>
+        </button>
+
+        <!-- Menu de Navegação (Início / Cliente / Fornecedor) -->
+        <nav class="flex bg-slate-100 p-1 rounded-2xl border border-slate-200 self-start sm:self-auto">
+          <button id="tabHome" onclick="switchTab('home')" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-brand-600 text-white shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+            </svg>
+            Início
+          </button>
+          <button id="tabClient" onclick="switchTab('client')" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-brand-700">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+            </svg>
+            Agendar Pescado
+          </button>
+          <button id="tabSupplier" onclick="switchTab('supplier')" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-brand-700">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+            </svg>
+            Fornecedor
+            <span id="habitualBadgeCount" class="bg-brand-600 text-white text-[11px] px-1.5 py-0.2 rounded-full">3</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- VISÃO 0: PÁGINA INICIAL MINIMALISTA E DIRETA AO PONTO                   -->
+  <!-- ======================================================================= -->
+  <div id="viewHome" class="flex-1">
+    <!-- Hero Banner Centralizado e Limpo -->
+    <section class="relative overflow-hidden bg-gradient-to-br from-brand-900 via-brand-700 to-brand-600 text-white">
+      <div class="absolute -top-24 -right-24 w-80 h-80 bg-white/10 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-24 -left-24 w-80 h-80 bg-brand-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 text-center relative z-10 space-y-6">
+        <span class="inline-flex items-center gap-2 bg-white/15 border border-white/20 backdrop-blur-sm px-3.5 py-1 rounded-full text-xs font-semibold text-brand-50">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+          Estoque Atualizado Hoje
+        </span>
+
+        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+          Pescado fresco, agendado direto com quem pesca.
+        </h1>
+
+        <p class="text-sm sm:text-lg text-brand-100 max-w-xl mx-auto">
+          Reserve seu peixe sem filas ou receba alertas no WhatsApp assim que o lote chegar.
+        </p>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2">
+          <button onclick="switchTab('client')" class="w-full sm:w-auto bg-white text-brand-800 hover:bg-brand-50 font-bold px-8 py-3.5 rounded-2xl shadow-xl shadow-brand-950/20 transition flex items-center justify-center gap-2 text-sm sm:text-base">
+            <svg class="w-5 h-5 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+            Agendar Agora
+          </button>
+          <button onclick="switchTab('supplier')" class="w-full sm:w-auto bg-brand-800/70 hover:bg-brand-800 text-white border border-white/25 font-semibold px-7 py-3.5 rounded-2xl transition flex items-center justify-center gap-2 text-sm sm:text-base">
+            <svg class="w-5 h-5 text-brand-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+            </svg>
+            Sou Fornecedor
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Grade Visual Direta dos 4 Pescados do Dia -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Disponíveis Hoje</h2>
+        <span class="text-xs font-semibold text-brand-700 bg-brand-100 px-3 py-1 rounded-full">4 espécies frescas</span>
+      </div>
+
+      <div id="homeShowcaseGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Cards renderizados via JS -->
+      </div>
+    </section>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- VISÃO 1: ÁREA DO CLIENTE (AGENDAMENTO)                                  -->
+  <!-- ======================================================================= -->
+  <main id="viewClient" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      
+      <!-- Catálogo de Pescados (7 colunas) -->
+      <section class="lg:col-span-7 space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center text-sm font-extrabold">1</span>
+              Selecione o Pescado Fresco
+            </h2>
+            <p class="text-sm text-slate-500 mt-0.5">Estoque atualizado em tempo real conforme a chegada dos barcos</p>
+          </div>
+          <span class="text-xs font-semibold bg-brand-100 text-brand-800 px-3 py-1 rounded-full">Lote do Dia</span>
+        </div>
+
+        <div id="fishGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <!-- Cards renderizados via JavaScript -->
+        </div>
+
+        <!-- Lista de Agendamentos Ativos -->
+        <div class="pt-4">
+          <h3 class="text-lg font-bold text-slate-800 mb-3 flex items-center gap-2">
+            <svg class="w-5 h-5 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+            </svg>
+            Agendamentos Confirmados (<span id="ordersCount">0</span>)
+          </h3>
+          <div id="orderList" class="space-y-3">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 text-center text-slate-400 text-sm">
+              Nenhum agendamento registrado ainda. Escolha um peixe acima para testar!
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Formulário de Agendamento & Notificações (5 colunas) -->
+      <aside class="lg:col-span-5">
+        <div class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-7 shadow-sm sticky top-24">
+          <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2 mb-5">
+            <span class="w-7 h-7 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center text-sm font-extrabold">2</span>
+            Finalizar Agendamento
+          </h2>
+
+          <form id="bookingForm" class="space-y-4">
+            <!-- Peixe Selecionado -->
+            <div class="bg-brand-50/80 border border-brand-200 rounded-2xl p-3.5 flex items-center justify-between">
+              <div>
+                <span class="text-xs font-semibold text-brand-700 uppercase tracking-wider">Pescado Escolhido</span>
+                <p id="selectedFishDisplay" class="font-bold text-slate-900 text-base">Nenhum peixe selecionado</p>
+              </div>
+              <span id="selectedFishPriceTag" class="text-sm font-bold text-brand-700 bg-white px-3 py-1 rounded-xl border border-brand-200">R$ 0,00/kg</span>
+            </div>
+
+            <!-- Nome e WhatsApp -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nome Completo *</label>
+                <input type="text" id="clientName" required placeholder="Ex: Maria Oliveira" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp / Celular *</label>
+                <input type="tel" id="clientPhone" required placeholder="(86) 99999-8888" oninput="formatPhoneMask(this)" maxlength="15" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100">
+              </div>
+            </div>
+
+            <!-- Modalidade: Retirada ou Entrega + Endereço -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Modalidade de Recebimento *</label>
+              <div class="grid grid-cols-2 gap-2.5 mb-2.5">
+                <label class="cursor-pointer">
+                  <input type="radio" name="deliveryType" value="Entrega em Domicílio" checked onchange="toggleAddressRequirement()" class="peer sr-only">
+                  <div class="text-center py-2 px-3 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 peer-checked:bg-brand-600 peer-checked:text-white peer-checked:border-brand-600 transition">
+                    🚚 Entrega no Endereço
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="deliveryType" value="Retirada na Peixaria" onchange="toggleAddressRequirement()" class="peer sr-only">
+                  <div class="text-center py-2 px-3 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 peer-checked:bg-brand-600 peer-checked:text-white peer-checked:border-brand-600 transition">
+                    🏪 Retirada no Local
+                  </div>
+                </label>
+              </div>
+              <label id="addressLabel" class="block text-xs font-semibold text-slate-700 mb-1">Endereço Completo (Rua, Nº, Bairro / Referência) *</label>
+              <input type="text" id="clientAddress" required placeholder="Ex: Rua das Flores, 420 - Centro (Próx. à praça)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100">
+            </div>
+
+            <!-- Quantidade, Data e Hora -->
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Qtd (kg) *</label>
+                <input type="number" id="weightInput" min="0.5" step="0.5" value="1.5" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:border-brand-600">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Data *</label>
+                <input type="date" id="pickupDate" required class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:border-brand-600">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Horário *</label>
+                <select id="pickupTime" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:border-brand-600 bg-white">
+                  <option value="07:30">07:30</option>
+                  <option value="09:00">09:00</option>
+                  <option value="11:00">11:00</option>
+                  <option value="14:30">14:30</option>
+                  <option value="17:00">17:00</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Checkbox de Notificações no Celular -->
+            <label class="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-brand-50/40 transition">
+              <input type="checkbox" id="notifyOptIn" checked class="mt-0.5 w-4 h-4 text-brand-600 rounded border-slate-300 focus:ring-brand-500">
+              <span class="text-xs text-slate-700 leading-relaxed">
+                <strong>Quero receber notificações no WhatsApp</strong> sempre que chegarem peixes frescos (Pescada Amarela, Serra, Bagre, Ariacó).
+              </span>
+            </label>
+
+            <!-- Valor Total -->
+            <div class="bg-gradient-to-r from-brand-800 to-brand-600 text-white rounded-2xl p-4 flex items-center justify-between shadow-md">
+              <div>
+                <span class="text-xs text-brand-100 block">Total Estimado do Pedido</span>
+                <span class="text-xs text-brand-200" id="weightSummary">Selecione um pescado</span>
+              </div>
+              <div id="totalPriceDisplay" class="text-2xl font-extrabold">R$ 0,00</div>
+            </div>
+
+            <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-bold py-3.5 px-6 rounded-2xl shadow-md shadow-brand-600/20 transition flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+              </svg>
+              Confirmar Agendamento
+            </button>
+          </form>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- VISÃO 2: PAINEL DO FORNECEDOR (CHEGADA DE PESCADOS & NOTIFICAÇÕES)      -->
+  <!-- ======================================================================= -->
+  <section id="viewSupplier" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+      <!-- Formulário de Chegada de Lote + Upload de Foto (6 colunas) -->
+      <div class="lg:col-span-6 bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm h-fit">
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-11 h-11 rounded-2xl bg-brand-100 text-brand-700 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Registrar Chegada de Pescados</h2>
+            <p class="text-xs text-slate-500">Atualize a foto real, o estoque e avise automaticamente os clientes habituais</p>
+          </div>
+        </div>
+
+        <form id="supplierForm" class="space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pescado que Chegou *</label>
+              <select id="supplierFishSelect" onchange="updateSupplierPreviewInfo()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:outline-none focus:border-brand-600">
+                <option value="1">Pescada Amarela</option>
+                <option value="2">Serra</option>
+                <option value="3">Bagre</option>
+                <option value="4">Ariacó</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Quantidade Recebida (+ kg) *</label>
+              <input type="number" id="supplierAddedKg" min="1" step="0.5" value="15" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:border-brand-600">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Atualizar Preço/kg (Opcional - R$)</label>
+            <input type="number" id="supplierPriceInput" min="1" step="0.50" value="38.00" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-brand-600">
+          </div>
+
+          <!-- Upload de Foto Real do Pescado -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Foto Real do Peixe Fresco (Opcional)</label>
+            <label for="fishPhotoUpload" class="flex flex-col items-center justify-center w-full h-44 border-2 border-dashed border-brand-300 rounded-2xl cursor-pointer bg-brand-50/50 hover:bg-brand-50 transition overflow-hidden relative group">
+              <img id="supplierPhotoPreview" src="" alt="Preview" class="hidden w-full h-full object-cover">
+              <div id="uploadPlaceholder" class="flex flex-col items-center justify-center p-4 text-center">
+                <svg class="w-9 h-9 text-brand-600 mb-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+                <p class="text-xs font-semibold text-brand-800">Clique para enviar uma foto do pescado</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">A foto atualizará o catálogo do cliente e irá na notificação</p>
+              </div>
+              <input id="fishPhotoUpload" type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
+            </label>
+          </div>
+
+          <button type="submit" class="w-full bg-brand-800 hover:bg-brand-900 text-white font-bold py-4 px-6 rounded-2xl shadow-lg shadow-brand-800/20 transition flex items-center justify-center gap-2.5 text-sm sm:text-base">
+            <svg class="w-5 h-5 text-brand-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+            </svg>
+            Registrar Chegada e Notificar Compradores
+          </button>
+        </form>
+      </div>
+
+      <!-- Coluna Direita: Base de Compradores Habituais & Simulador de Disparos WhatsApp/SMS (6 colunas) -->
+      <div class="lg:col-span-6 space-y-6">
+        
+        <!-- Compradores Cadastrados / Habituais -->
+        <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <svg class="w-5 h-5 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+              </svg>
+              Compradores Habituais / Cadastrados
+            </h3>
+            <span id="habitualClientsTotal" class="text-xs font-bold bg-brand-100 text-brand-800 px-3 py-1 rounded-full">3 contatos ativos</span>
+          </div>
+          <div id="habitualClientsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-48 overflow-y-auto pr-1">
+            <!-- Lista renderizada via JS -->
+          </div>
+        </div>
+
+        <!-- Feed de Notificações Disparadas (Simulação WhatsApp/SMS) -->
+        <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              Central de Disparos Automáticos (WhatsApp / SMS)
+            </h3>
+            <span class="text-xs text-slate-400">Tempo Real</span>
+          </div>
+
+          <div id="notificationFeed" class="space-y-3 max-h-96 overflow-y-auto pr-1">
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-6 text-center text-slate-500 text-sm">
+              Nenhuma notificação disparada nesta sessão.<br>
+              <span class="text-xs text-slate-400">Registre a chegada de um peixe ao lado para ver os alertas sendo enviados aos clientes!</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- Rodapé -->
+  <footer class="bg-white border-t border-slate-200 py-5 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+      <p><strong>CardumeDigital</strong> — Sistema Integrado de Agendamento e Notificação de Pescados</p>
+      <p>Equipes: UX/UI • Dev • DBA • Marketing • Infra</p>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. BANCO DE DADOS EM MEMÓRIA (Simulação DBA)
+    // =========================================================================
+    const catalog = [
+      {
+        id: 1,
+        name: 'Pescada Amarela',
+        price: 38.00,
+        stock: 25,
+        tag: 'Mais Pedida',
+        description: 'Filé nobre e fresco, ideal para assar ou fritar.',
+        image: createFishIllustration('#0284c7', '#0369a1', 'Pescada Amarela', '#facc15')
+      },
+      {
+        id: 2,
+        name: 'Serra',
+        price: 29.00,
+        stock: 30,
+        tag: 'Postas Frescas',
+        description: 'Carne firme e saborosa, excelente para moquecas.',
+        image: createFishIllustration('#0369a1', '#0c4a6e', 'Peixe Serra', '#38bdf8')
+      },
+      {
+        id: 3,
+        name: 'Bagre',
+        price: 18.50,
+        stock: 40,
+        tag: 'Ótimo Custo',
+        description: 'Peixe de couro limpo, muito procurado para caldeiradas.',
+        image: createFishIllustration('#0056b3', '#1e3a8a', 'Bagre Fresco', '#93c5fd')
+      },
+      {
+        id: 4,
+        name: 'Ariacó',
+        price: 24.00,
+        stock: 20,
+        tag: 'Recém-Chegado',
+        description: 'Peixe vermelho de carne macia e sabor suave.',
+        image: createFishIllustration('#0ea5e9', '#0284c7', 'Ariacó', '#fda4af')
+      }
+    ];
+
+    // Compradores Habituais pré-cadastrados para demonstração imediata
+    const habitualClients = [
+      { name: 'Carlos Eduardo', phone: '(86) 99812-3344', address: 'Rua Coelho Rodrigues, 1120 - Centro', type: 'Habitual' },
+      { name: 'Ana Beatriz Costa', phone: '(86) 99455-7710', address: 'Av. Frei Serafim, 2400 - Cabral', type: 'Habitual' },
+      { name: 'Restaurante Mar & Sol', phone: '(86) 98821-0099', address: 'Av. Raul Lopes, 890 - Fátima', type: 'Habitual VIP' }
+    ];
+
+    const activeOrders = [];
+    let selectedFishId = 1;
+    let uploadedSupplierPhotoDataUrl = null;
+
+    // Gera ilustração SVG estilizada de alta qualidade caso o fornecedor ainda não tenha subido foto
+    function createFishIllustration(colorStart, colorEnd, label, accentColor) {
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="600" height="340" viewBox="0 0 600 340">
+          <defs>
+            <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="${colorStart}"/>
+              <stop offset="100%" stop-color="${colorEnd}"/>
+            </linearGradient>
+          </defs>
+          <rect width="600" height="340" fill="url(#bg)"/>
+          <circle cx="520" cy="60" r="90" fill="#ffffff" fill-opacity="0.06"/>
+          <circle cx="80" cy="290" r="110" fill="#ffffff" fill-opacity="0.05"/>
+          <g transform="translate(155, 85)">
+            <path d="M250,85 C200,20 90,20 35,85 C90,150 200,150 250,85 Z" fill="#ffffff" fill-opacity="0.92"/>
+            <polygon points="35,85 0,40 12,85 0,130" fill="${accentColor}"/>
+            <path d="M140,36 L115,10 L165,38 Z" fill="${accentColor}"/>
+            <circle cx="212" cy="75" r="7" fill="${colorEnd}"/>
+            <path d="M175,52 C162,75 162,95 175,118" stroke="${colorStart}" stroke-width="4" fill="none" stroke-linecap="round"/>
+          </g>
+          <text x="300" y="295" font-family="Inter, sans-serif" font-size="22" font-weight="700" fill="#ffffff" text-anchor="middle" opacity="0.95">${label}</text>
+        </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    // Máscara automática para celular/WhatsApp
+    function formatPhoneMask(input) {
+      let v = input.value.replace(/\D/g, '');
+      if (v.length > 11) v = v.slice(0, 11);
+      if (v.length > 7) {
+        input.value = `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7)}`;
+      } else if (v.length > 2) {
+        input.value = `(${v.slice(0, 2)}) ${v.slice(2)}`;
+      } else if (v.length > 0) {
+        input.value = `(${v}`;
+      }
+    }
+
+    // =========================================================================
+    // 2. NAVEGAÇÃO ENTRE ABAS (INÍCIO, CLIENTE, FORNECEDOR)
+    // =========================================================================
+    function switchTab(tab, preselectFishId = null) {
+      const views = {
+        home: document.getElementById('viewHome'),
+        client: document.getElementById('viewClient'),
+        supplier: document.getElementById('viewSupplier')
+      };
+
+      const tabs = {
+        home: document.getElementById('tabHome'),
+        client: document.getElementById('tabClient'),
+        supplier: document.getElementById('tabSupplier')
+      };
+
+      const activeClass = 'flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-brand-600 text-white shadow-sm';
+      const inactiveClass = 'flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-brand-700';
+
+      Object.keys(views).forEach(key => {
+        if (key === tab) {
+          views[key].classList.remove('hidden');
+          tabs[key].className = activeClass;
+        } else {
+          views[key].classList.add('hidden');
+          tabs[key].className = inactiveClass;
+        }
+      });
+
+      if (preselectFishId) {
+        selectedFishId = preselectFishId;
+        renderCatalog();
+      }
+
+      if (tab === 'supplier') {
+        updateSupplierPreviewInfo();
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showToast(title, message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const borderColor = type === 'error' ? 'border-red-500' : 'border-brand-600';
+      const iconBg = type === 'error' ? 'bg-red-100 text-red-600' : 'bg-brand-100 text-brand-700';
+
+      toast.className = `pointer-events-auto bg-white border-l-4 ${borderColor} rounded-2xl shadow-xl p-4 flex items-start gap-3 transform transition-all duration-300 translate-y-2 opacity-0`;
+      toast.innerHTML = `
+        <div class="${iconBg} p-2 rounded-xl shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+          </svg>
+        </div>
+        <div class="flex-1">
+          <h4 class="text-sm font-bold text-slate-900">${title}</h4>
+          <p class="text-xs text-slate-600 mt-0.5">${message}</p>
+        </div>
+      `;
+
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 4500);
+    }
+
+    // =========================================================================
+    // 3. RENDERIZAÇÃO DA PÁGINA INICIAL (CHEGADA NO SITE)
+    // =========================================================================
+    function renderHomeContent() {
+      const showcaseGrid = document.getElementById('homeShowcaseGrid');
+      if (!showcaseGrid) return;
+
+      showcaseGrid.innerHTML = '';
+
+      catalog.forEach(fish => {
+        const card = document.createElement('div');
+        card.className = 'bg-white border border-slate-200 rounded-3xl overflow-hidden flex flex-col shadow-sm hover:shadow-md hover:border-brand-300 transition';
+        card.innerHTML = `
+          <div class="relative h-44 w-full bg-brand-900">
+            <img src="${fish.image}" alt="${fish.name}" class="w-full h-full object-cover">
+            <span class="absolute top-3 left-3 bg-white/95 text-brand-800 text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm">
+              ${fish.tag}
+            </span>
+            <span class="absolute bottom-3 right-3 bg-slate-900/80 text-white text-xs font-semibold px-2.5 py-1 rounded-xl backdrop-blur-sm">
+              ${fish.stock} kg disponíveis
+            </span>
+          </div>
+          <div class="p-5 flex-1 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-slate-900 text-lg">${fish.name}</h3>
+              <span class="text-base font-extrabold text-brand-700">R$ ${fish.price.toFixed(2).replace('.', ',')}<small class="text-xs font-normal text-slate-500">/kg</small></span>
+            </div>
+            <button onclick="switchTab('client', ${fish.id})" class="mt-4 w-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold py-3 px-4 rounded-xl transition">
+              Agendar
+            </button>
+          </div>
+        `;
+        showcaseGrid.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 4. RENDERIZAÇÃO DO CATÁLOGO E ÁREA DO CLIENTE
+    // =========================================================================
+    function renderCatalog() {
+      const grid = document.getElementById('fishGrid');
+      grid.innerHTML = '';
+
+      catalog.forEach(fish => {
+        const isSelected = fish.id === selectedFishId;
+        const outOfStock = fish.stock <= 0;
+
+        const card = document.createElement('div');
+        card.className = `bg-white rounded-3xl overflow-hidden border-2 transition-all cursor-pointer flex flex-col ${
+          isSelected
+            ? 'border-brand-600 ring-4 ring-brand-100 shadow-md'
+            : 'border-slate-200 hover:border-brand-300 shadow-sm'
+        } ${outOfStock ? 'opacity-60' : ''}`;
+
+        card.onclick = () => selectFish(fish.id);
+
+        card.innerHTML = `
+          <div class="relative h-40 w-full bg-brand-900 overflow-hidden">
+            <img src="${fish.image}" alt="${fish.name}" class="w-full h-full object-cover transition-transform duration-300 hover:scale-105">
+            <span class="absolute top-3 left-3 bg-white/95 backdrop-blur-sm text-brand-800 text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm">
+              ${fish.tag}
+            </span>
+            <span class="absolute bottom-3 right-3 ${fish.stock > 5 ? 'bg-slate-900/80 text-white' : 'bg-amber-500 text-white'} text-xs font-semibold px-2.5 py-1 rounded-xl backdrop-blur-sm">
+              Estoque: ${fish.stock.toFixed(1).replace('.0', '')} kg
+            </span>
+          </div>
+          <div class="p-4 flex-1 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-bold text-slate-900 text-lg">${fish.name}</h3>
+                <span class="text-brand-700 font-extrabold text-base">R$ ${fish.price.toFixed(2).replace('.', ',')}<small class="text-xs font-normal text-slate-500">/kg</small></span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">${fish.description}</p>
+            </div>
+            <button type="button" class="mt-4 w-full py-2 px-4 rounded-xl text-xs font-bold transition ${
+              isSelected
+                ? 'bg-brand-600 text-white'
+                : 'bg-brand-50 text-brand-700 hover:bg-brand-100'
+            }">
+              ${isSelected ? '✓ Selecionado para Agendar' : 'Selecionar Pescado'}
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      updateBookingSummary();
+    }
+
+    function selectFish(id) {
+      selectedFishId = id;
+      renderCatalog();
+    }
+
+    function updateBookingSummary() {
+      const fish = catalog.find(f => f.id === selectedFishId);
+      const weight = parseFloat(document.getElementById('weightInput').value) || 0;
+
+      if (!fish) return;
+
+      document.getElementById('selectedFishDisplay').textContent = fish.name;
+      document.getElementById('selectedFishPriceTag').textContent = `R$ ${fish.price.toFixed(2).replace('.', ',')}/kg`;
+      document.getElementById('weightSummary').textContent = `${weight} kg de ${fish.name}`;
+
+      const total = fish.price * weight;
+      document.getElementById('totalPriceDisplay').textContent = `R$ ${total.toFixed(2).replace('.', ',')}`;
+    }
+
+    function toggleAddressRequirement() {
+      const deliveryType = document.querySelector('input[name="deliveryType"]:checked').value;
+      const addressInput = document.getElementById('clientAddress');
+      const addressLabel = document.getElementById('addressLabel');
+
+      if (deliveryType === 'Entrega em Domicílio') {
+        addressInput.required = true;
+        addressInput.placeholder = 'Ex: Rua das Flores, 420 - Centro (Próx. à praça)';
+        addressLabel.textContent = 'Endereço Completo (Rua, Nº, Bairro / Referência) *';
+      } else {
+        addressInput.required = false;
+        addressInput.placeholder = 'Opcional para retirada (Ex: Bairro Centro)';
+        addressLabel.textContent = 'Seu Bairro / Referência (Opcional para Retirada)';
+      }
+    }
+
+    // Submissão do Agendamento do Cliente
+    document.getElementById('bookingForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const fish = catalog.find(f => f.id === selectedFishId);
+      const weight = parseFloat(document.getElementById('weightInput').value);
+
+      if (!fish) {
+        showToast('Atenção', 'Selecione um pescado no catálogo.', 'error');
+        return;
+      }
+
+      if (weight > fish.stock) {
+        showToast('Estoque Insuficiente', `Temos apenas ${fish.stock} kg de ${fish.name} disponíveis.`, 'error');
+        return;
+      }
+
+      const name = document.getElementById('clientName').value.trim();
+      const phone = document.getElementById('clientPhone').value.trim();
+      const deliveryType = document.querySelector('input[name="deliveryType"]:checked').value;
+      const address = document.getElementById('clientAddress').value.trim() || 'Retirada no balcão da peixaria';
+      const dateRaw = document.getElementById('pickupDate').value;
+      const dateFormatted = dateRaw.split('-').reverse().join('/');
+      const time = document.getElementById('pickupTime').value;
+      const optIn = document.getElementById('notifyOptIn').checked;
+
+      // 1. Desconta estoque no banco em tempo real
+      fish.stock = Number((fish.stock - weight).toFixed(2));
+
+      // 2. Salva pedido ativo
+      const order = {
+        id: Date.now(),
+        fishId: fish.id,
+        fishName: fish.name,
+        weight,
+        total: (fish.price * weight).toFixed(2).replace('.', ','),
+        name,
+        phone,
+        deliveryType,
+        address,
+        dateFormatted,
+        time
+      };
+      activeOrders.unshift(order);
+
+      // 3. Cadastra na lista de Compradores Habituais / Notificações se marcado
+      if (optIn) {
+        const alreadyRegistered = habitualClients.some(c => c.phone === phone);
+        if (!alreadyRegistered) {
+          habitualClients.unshift({
+            name,
+            phone,
+            address,
+            type: 'Novo Cadastrado'
+          });
+        }
+      }
+
+      renderCatalog();
+      renderHomeContent();
+      renderOrders();
+      renderHabitualClients();
+
+      showToast(
+        'Agendamento Confirmado!',
+        `Pedido de ${weight}kg de ${fish.name} registrado. Enviamos os detalhes para ${phone}.`
+      );
+
+      document.getElementById('clientName').value = '';
+      document.getElementById('clientPhone').value = '';
+      document.getElementById('clientAddress').value = '';
+    });
+
+    function renderOrders() {
+      const container = document.getElementById('orderList');
+      document.getElementById('ordersCount').textContent = activeOrders.length;
+
+      if (activeOrders.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white border border-slate-200 rounded-2xl p-6 text-center text-slate-400 text-sm">
+            Nenhum agendamento registrado ainda. Escolha um peixe acima para testar!
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = '';
+      activeOrders.forEach(order => {
+        const item = document.createElement('div');
+        item.className = 'bg-white border border-slate-200 border-l-4 border-l-brand-600 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        item.innerHTML = `
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-bold text-slate-900">${order.name}</span>
+              <span class="text-xs bg-brand-50 text-brand-700 font-semibold px-2.5 py-0.5 rounded-full">${order.phone}</span>
+              <span class="text-xs bg-emerald-50 text-emerald-700 font-semibold px-2.5 py-0.5 rounded-full">✓ Confirmado</span>
+            </div>
+            <p class="text-sm text-slate-700">
+              <strong>${order.weight} kg de ${order.fishName}</strong> — Total: <strong class="text-brand-700">R$ ${order.total}</strong>
+            </p>
+            <p class="text-xs text-slate-500">
+              📅 ${order.dateFormatted} às ${order.time} • <strong>${order.deliveryType}:</strong> ${order.address}
+            </p>
+          </div>
+          <button onclick="cancelOrder(${order.id})" class="self-start sm:self-center text-xs font-semibold text-red-600 hover:bg-red-50 border border-red-200 px-3 py-1.5 rounded-xl transition">
+            Cancelar
+          </button>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    function cancelOrder(orderId) {
+      const idx = activeOrders.findIndex(o => o.id === orderId);
+      if (idx > -1) {
+        const order = activeOrders[idx];
+        const fish = catalog.find(f => f.id === order.fishId);
+        if (fish) fish.stock += order.weight;
+        activeOrders.splice(idx, 1);
+        renderCatalog();
+        renderHomeContent();
+        renderOrders();
+        showToast('Pedido Cancelado', `O estoque de ${order.fishName} foi devolvido automaticamente.`);
+      }
+    }
+
+    // =========================================================================
+    // 5. PAINEL DO FORNECEDOR: FOTO REAL (FileReader) & DISPARO DE NOTIFICAÇÕES
+    // =========================================================================
+    function updateSupplierPreviewInfo() {
+      const fishId = parseInt(document.getElementById('supplierFishSelect').value);
+      const fish = catalog.find(f => f.id === fishId);
+      if (fish) {
+        document.getElementById('supplierPriceInput').value = fish.price.toFixed(2);
+      }
+    }
+
+    function handlePhotoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        uploadedSupplierPhotoDataUrl = e.target.result;
+        const previewImg = document.getElementById('supplierPhotoPreview');
+        const placeholder = document.getElementById('uploadPlaceholder');
+
+        previewImg.src = uploadedSupplierPhotoDataUrl;
+        previewImg.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderHabitualClients() {
+      const list = document.getElementById('habitualClientsList');
+      document.getElementById('habitualBadgeCount').textContent = habitualClients.length;
+      document.getElementById('habitualClientsTotal').textContent = `${habitualClients.length} contatos ativos`;
+
+      list.innerHTML = '';
+      habitualClients.forEach(client => {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex flex-col justify-between';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs font-bold text-slate-800 truncate">${client.name}</span>
+            <span class="text-[10px] font-semibold bg-brand-100 text-brand-800 px-2 py-0.5 rounded-full shrink-0">${client.type}</span>
+          </div>
+          <span class="text-xs text-brand-700 font-medium mt-1">📱 ${client.phone}</span>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    document.getElementById('supplierForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const fishId = parseInt(document.getElementById('supplierFishSelect').value);
+      const addedKg = parseFloat(document.getElementById('supplierAddedKg').value);
+      const newPrice = parseFloat(document.getElementById('supplierPriceInput').value);
+      const fish = catalog.find(f => f.id === fishId);
+
+      if (!fish) return;
+
+      // Atualiza estoque, preço, tag e foto
+      fish.stock = Number((fish.stock + addedKg).toFixed(2));
+      fish.price = newPrice;
+      fish.tag = 'Acabou de Chegar!';
+      if (uploadedSupplierPhotoDataUrl) {
+        fish.image = uploadedSupplierPhotoDataUrl;
+      }
+
+      renderCatalog();
+      renderHomeContent();
+      triggerCustomerNotifications(fish, addedKg);
+
+      showToast(
+        `Lote de ${fish.name} Registrado!`,
+        `Estoque atualizado (+${addedKg}kg) e ${habitualClients.length} notificações enviadas via WhatsApp.`
+      );
+
+      uploadedSupplierPhotoDataUrl = null;
+      document.getElementById('fishPhotoUpload').value = '';
+      document.getElementById('supplierPhotoPreview').classList.add('hidden');
+      document.getElementById('uploadPlaceholder').classList.remove('hidden');
+    });
+
+    function triggerCustomerNotifications(fish, addedKg) {
+      const feed = document.getElementById('notificationFeed');
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+      if (feed.querySelector('.text-center')) {
+        feed.innerHTML = '';
+      }
+
+      const batchHeader = document.createElement('div');
+      batchHeader.className = 'bg-brand-50 border border-brand-200 rounded-2xl p-3 text-xs text-brand-900 font-semibold flex items-center justify-between';
+      batchHeader.innerHTML = `
+        <span>📢 Disparo em Massa: Chegada de <strong>${fish.name}</strong> (+${addedKg} kg)</span>
+        <span class="text-brand-700">${timeStr}</span>
+      `;
+      feed.prepend(batchHeader);
+
+      habitualClients.forEach((client, index) => {
+        setTimeout(() => {
+          const msgCard = document.createElement('div');
+          msgCard.className = 'bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5 flex gap-3 items-start transition-all';
+          msgCard.innerHTML = `
+            <img src="${fish.image}" alt="${fish.name}" class="w-16 h-16 rounded-xl object-cover border border-emerald-300 shrink-0">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-900">Para: ${client.name} <span class="font-normal text-slate-500">(${client.phone})</span></span>
+                <span class="text-[11px] font-bold text-emerald-700">✓✓ Enviado</span>
+              </div>
+              <p class="text-xs text-slate-700 mt-1 leading-relaxed bg-white/80 p-2 rounded-xl border border-emerald-100">
+                🐟 <strong>CardumeDigital Informa:</strong> Olá, ${client.name.split(' ')[0]}! Acabou de chegar <strong>${fish.name} fresquinho</strong> (R$ ${fish.price.toFixed(2).replace('.', ',')}/kg). Garanta já o seu agendamento antes que acabe!
+              </p>
+            </div>
+          `;
+          batchHeader.insertAdjacentElement('afterend', msgCard);
+        }, index * 180);
+      });
+    }
+
+    // =========================================================================
+    // 6. INICIALIZAÇÃO DO SISTEMA
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      const today = new Date().toISOString().split('T')[0];
+      const dateInput = document.getElementById('pickupDate');
+      dateInput.min = today;
+      dateInput.value = today;
+
+      document.getElementById('weightInput').addEventListener('input', updateBookingSummary);
+
+      renderHomeContent();
+      renderCatalog();
+      renderHabitualClients();
+    });
+  </script>
+</body>
+</html>
